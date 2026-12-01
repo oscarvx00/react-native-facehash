@@ -22,7 +22,6 @@
     "react-native-svg": "^15.15.4",
     "react-native-web": "~0.21.0"
   },
-  "private": true,
   "devDependencies": {
     "react-native-builder-bob": "^0.41.0",
     "react-native-monorepo-config": "^0.3.3"

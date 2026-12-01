@@ -1,6 +1,6 @@
 {
   "name": "react-native-facehash",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Facehash implementation in React Native",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -62,19 +62,23 @@
   "release-it": {
     "git": {
       "commitMessage": "chore: release ${version}",
-      "tagName": "v${version}"
+      "tagName": "v${version}",
+      "requireBranch": "main",
+      "requireCleanWorkingDir": true
     },
     "npm": {
       "publish": false
     },
     "github": {
-      "release": false
+      "release": true,
+      "releaseName": "v${version}"
     },
     "plugins": {
       "@release-it/conventional-changelog": {
         "preset": {
-          "name": "angular"
-        }
+          "name": "conventionalcommits"
+        },
+        "infile": "CHANGELOG.md"
       }
     }
   },

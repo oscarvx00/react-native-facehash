@@ -2,16 +2,32 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
+  # Manual run: retries a failed npm publish or releases pending commits.
+  workflow_dispatch:
+
+# One release at a time; pushes that arrive meanwhile wait in the queue.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 jobs:
+  ci:
+    # Do not run again on the release commit pushed by this workflow.
+    if: "!startsWith(github.event.head_commit.message, 'chore: release')"
+    uses: ./.github/workflows/ci.yml
+
   release:
+    needs: ci
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: write # push the release commit/tag and create the GitHub Release
+      id-token: write # npm trusted publishing (OIDC)
 
     steps:
       - name: Checkout
@@ -19,19 +35,57 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: .nvmrc
+      - name: Check for releasable commits
+        id: commits
+        run: |
+          LAST_TAG=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          RANGE="${LAST_TAG:+$LAST_TAG..}HEAD"
+          echo "Commits since ${LAST_TAG:-the beginning}:"
+          git log "$RANGE" --format='  %s'
+          if git log "$RANGE" --format='%B' \
+            | grep -qE '^(feat|fix|perf)(\([^)]*\))?!?: |^[a-z]+(\([^)]*\))?!: |^BREAKING[ -]CHANGE:'; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No feat/fix/perf/breaking commits: skipping release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Install dependencies
-        run: yarn install --immutable
+      - name: Check whether current version is on npm
+        id: npm
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$NAME@$VERSION is not on npm yet."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Build package
-        run: yarn prepare
+      - name: Setup
+        if: steps.commits.outputs.release == 'true' || steps.npm.outputs.published == 'false'
+        uses: ./.github/actions/setup
 
-      - name: Update npm
+      - name: Configure git
+        if: steps.commits.outputs.release == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # Bumps version, updates CHANGELOG.md, commits, tags, pushes and creates
+      # the GitHub Release. npm publish runs in the next step, only after the
+      # push succeeded, so a rejected push never leaves an orphan npm version.
+      - name: Release
+        if: steps.commits.outputs.release == 'true'
+        run: yarn release --ci
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update npm (trusted publishing requires npm >= 11.5.1)
+        if: steps.commits.outputs.release == 'true' || steps.npm.outputs.published == 'false'
         run: npm install -g npm@latest
 
+      # `prepare` (bob build) runs automatically as part of npm publish.
       - name: Publish to npm
+        if: steps.commits.outputs.release == 'true' || steps.npm.outputs.published == 'false'
         run: npm publish --access public

@@ -1,11 +1,12 @@
 name: CI
 on:
-  push:
-    branches:
-      - main
+  # On main, CI runs from release.yml (workflow_call) before releasing.
+  workflow_call:
   pull_request:
     branches:
       - main
+    # `edited` re-validates the PR title when it changes.
+    types: [opened, synchronize, reopened, edited]
   merge_group:
     types:
       - checks_requested
@@ -14,7 +15,36 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
+  # Versions are computed from commit messages, so they must follow
+  # Conventional Commits. The PR title matters when using "Squash and merge".
+  commitlint:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Lint PR commits
+        run: yarn commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+      - name: Lint PR title
+        run: echo "$PR_TITLE" | yarn commitlint --verbose
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+
   lint:
     runs-on: ubuntu-latest
 
