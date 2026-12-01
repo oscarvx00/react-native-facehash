@@ -131,6 +131,7 @@ export function AvatarFallback({
   if (facehash) {
     return (
       <Facehash
+        {...props}
         name={name}
         size="100%"
         {...facehashProps}

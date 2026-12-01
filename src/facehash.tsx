@@ -1,18 +1,23 @@
-import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
-import { View } from "react-native";
+import {
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewProps,
+  type ViewStyle,
+} from "react-native";
 import {
   createFacehashScene,
   type Intensity3D,
   type Variant,
   type Shape,
 } from "./core";
-import { useId, useMemo } from "react";
+import { forwardRef, useId, useMemo, type ComponentRef } from "react";
 import { FacehashSceneSvg } from "./facehash-scene-svg";
 import { useFacehashContext } from "./facehash-context";
 
 export type { Intensity3D, Variant, Shape } from "./core";
 
-export interface FacehashProps {
+export interface FacehashProps extends Omit<ViewProps, "children" | "style"> {
   /**
    * String to generate a deterministic face from.
    * Same string always produces the same face.
@@ -20,7 +25,7 @@ export interface FacehashProps {
   name: string;
 
   /**
-   * Size in pixels or CSS units.
+   * Size in pixels or as a percentage of the parent (e.g. `"100%"`).
    * @default 40
    */
   size?: number | string;
@@ -52,15 +57,14 @@ export interface FacehashProps {
   showInitial?: boolean;
 
   /**
-   * Hex color array for inline styles.
-   * Use this OR colorClasses, not both.
+   * Hex color array for the background. The color is picked
+   * deterministically from the name.
    */
   colors?: string[];
 
   /**
-   * Custom gradient overlay class (Tailwind).
-   * When provided, replaces the default pure CSS gradient.
-   * Only used when variant="gradient".
+   * @deprecated Tailwind classes are a web-only concept and this prop has no
+   * effect in React Native. It will be removed in the next major version.
    */
   gradientOverlayClass?: string;
 
@@ -72,7 +76,7 @@ export interface FacehashProps {
 
   /**
    * Enable random eye blinking animation.
-   * Pure CSS animation with deterministic timing per eye.
+   * Not implemented yet: accepted for compatibility.
    * @default false
    */
   enableBlink?: boolean;
@@ -102,20 +106,27 @@ function sanitizeId(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, "-");
 }
 
-export function Facehash({
-  name,
-  size: sizeProp,
-  variant: variantProp,
-  intensity3d: intensity3dProp,
-  shape: shapeProp,
-  showInitial: showInitialProp,
-  colors: colorsProp,
-  faceColor: faceColorProp,
-  gradientOverlayClass,
-  onRenderMouth,
-  enableBlink: _enableBlink = false,
-  style,
-}: Readonly<FacehashProps>) {
+export const Facehash = forwardRef<
+  ComponentRef<typeof View>,
+  Readonly<FacehashProps>
+>(function Facehash(
+  {
+    name,
+    size: sizeProp,
+    variant: variantProp,
+    intensity3d: intensity3dProp,
+    shape: shapeProp,
+    showInitial: showInitialProp,
+    colors: colorsProp,
+    faceColor: faceColorProp,
+    gradientOverlayClass: _gradientOverlayClass,
+    onRenderMouth,
+    enableBlink: _enableBlink,
+    style,
+    ...viewProps
+  },
+  ref
+) {
   const ctx = useFacehashContext();
 
   const size = sizeProp ?? ctx.size ?? DEFAULTS.size;
@@ -149,6 +160,8 @@ export function Facehash({
 
   return (
     <View
+      ref={ref}
+      {...viewProps}
       style={[
         styles.container,
         {
@@ -167,36 +180,35 @@ export function Facehash({
         scene={scene}
         faceColor={faceColor}
         showInitial={showInitial && !onRenderMouth}
-        variant={gradientOverlayClass ? "solid" : variant}
+        variant={variant}
       />
 
-      {/* {
-				variant === "gradient" && gradientOverlayClass && (
-
-				)
-			} */}
-
-      {onRenderMouth && <View style={styles.mouth}>{onRenderMouth()}</View>}
+      {onRenderMouth && (
+        <View pointerEvents="box-none" style={styles.mouth}>
+          {onRenderMouth()}
+        </View>
+      )}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {
     position: "relative",
-    display: "flex",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
+  // Spans from 40% to the bottom, so its center sits at 70% of the height,
+  // where the initial letter would be.
   mouth: {
     position: "absolute",
-    left: "50%",
-    top: "70%",
+    top: "40%",
+    bottom: 0,
+    left: 0,
+    right: 0,
     zIndex: 2,
-    display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    transform: "translate(-50%, -50%)",
   },
 });
