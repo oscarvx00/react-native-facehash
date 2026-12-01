@@ -68,14 +68,18 @@ export default function App() {
       <Section label="Avatar inside FacehashProvider">
         <FacehashProvider colors={BRAND_COLORS} size={64} shape="circle">
           <Row>
-            <Avatar style={{ width: 64, height: 64 }}>
+            <Avatar>
               <AvatarImage source="https://img.freepik.com/free-photo/beautiful-view-sunset-sea_23-2148019892.jpg?size=626&ext=jpg" />
               <AvatarFallback name="John Doe" />
             </Avatar>
-            <Avatar style={{ width: 64, height: 64 }}>
+            <Avatar>
               {/* Forces fallback */}
               <AvatarImage source="" />
               <AvatarFallback name="Jane Smith" />
+            </Avatar>
+            {/* Instance props override the provider */}
+            <Avatar size={40} shape="square">
+              <AvatarFallback name="Sam Lee" />
             </Avatar>
           </Row>
         </FacehashProvider>
