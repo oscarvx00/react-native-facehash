@@ -7,6 +7,7 @@ import {
   StyleSheet,
 } from "react-native";
 import type { Shape } from "./core";
+import { useFacehashContext } from "./facehash-context";
 
 export type ImageLoadingStatus = "idle" | "loading" | "loaded" | "error";
 
@@ -32,13 +33,29 @@ export const useAvatarContext = () => {
 };
 
 export type AvatarProps = ViewProps & {
+  /**
+   * Container shape. Falls back to the `FacehashProvider` value.
+   * @default "circle"
+   */
   shape?: Shape;
-  size?: number;
+
+  /**
+   * Size in pixels or percentage. Falls back to the `FacehashProvider` value.
+   * @default 32
+   */
+  size?: number | string;
+
   style?: StyleProp<ViewStyle>;
+};
+
+const DEFAULTS = {
+  size: 32,
+  shape: "circle" as Shape,
 };
 
 /**
  * Root avatar component that provides context for image loading state.
+ * `size` and `shape` default to the closest `FacehashProvider` values.
  *
  * @example
  * ```tsx
@@ -51,10 +68,14 @@ export type AvatarProps = ViewProps & {
 export function Avatar({
   children,
   style,
-  size = 32,
-  shape = "circle",
+  size: sizeProp,
+  shape: shapeProp,
   ...props
 }: AvatarProps) {
+  const ctx = useFacehashContext();
+  const size = sizeProp ?? ctx.size ?? DEFAULTS.size;
+  const shape = shapeProp ?? ctx.shape ?? DEFAULTS.shape;
+
   const [imageLoadingStatus, setImageLoadingStatus] =
     useState<ImageLoadingStatus>("idle");
 
@@ -74,7 +95,12 @@ export function Avatar({
           {
             width: size,
             height: size,
-            borderRadius: shape === "circle" ? size / 2 : 4,
+            borderRadius:
+              shape === "circle"
+                ? typeof size === "number"
+                  ? size / 2
+                  : "50%"
+                : 4,
           },
           style,
         ]}

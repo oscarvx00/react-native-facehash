@@ -38,10 +38,10 @@ Same string = same face. Always.
 
 ## FacehashProvider
 
-Wrap your component tree with `FacehashProvider` to set default props for every `Facehash` instance underneath it. Individual instances can still override any value.
+Wrap your component tree with `FacehashProvider` to set default props for every `Facehash` and `Avatar` underneath it. Individual instances can still override any value. When providers are nested, the closest one replaces the outer one entirely.
 
 ```tsx
-import { FacehashProvider, Facehash } from 'react-native-facehash';
+import { Avatar, AvatarFallback, AvatarImage, FacehashProvider, Facehash } from 'react-native-facehash';
 
 const BRAND_COLORS = ["#264653", "#2a9d8f", "#e9c46a", "#f4a261", "#e76f51"];
 
@@ -50,20 +50,26 @@ const BRAND_COLORS = ["#264653", "#2a9d8f", "#e9c46a", "#f4a261", "#e76f51"];
   <Facehash name="bob" />
   {/* Override a single prop for one instance */}
   <Facehash name="charlie" size={64} />
+
+  {/* Avatar takes size and shape from the provider too */}
+  <Avatar>
+    <AvatarImage source={user.photo} />
+    <AvatarFallback name={user.name} />
+  </Avatar>
 </FacehashProvider>
 ```
 
 ### Provider props
 
-All props are optional. Any prop set on a `<Facehash>` instance takes precedence over the provider value.
+All props are optional. Any prop set on a `<Facehash>` or `<Avatar>` instance takes precedence over the provider value.
 
 | Prop | Type | Description |
 |------|------|-------------|
 | `colors` | `string[]` | Background color palette shared by all instances |
-| `size` | `number \| string` | Default size |
+| `size` | `number \| string` | Default size (`Facehash` and `Avatar`) |
 | `variant` | `"gradient" \| "solid"` | Default background style |
 | `intensity3d` | `"none" \| "subtle" \| "medium" \| "dramatic"` | Default 3D effect |
-| `shape` | `"circle" \| "square"` | Default container shape |
+| `shape` | `"circle" \| "square"` | Default container shape (`Facehash` and `Avatar`) |
 | `showInitial` | `boolean` | Default for showing the initial letter |
 | `faceColor` | `string` | Default color for face elements |
 
