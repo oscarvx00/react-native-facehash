@@ -55,7 +55,7 @@ export function FacehashSceneSvg({
           r="70%"
         >
           <Stop offset="0%" stopColor="#ffffff" stopOpacity="0.15" />
-          <Stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+          <Stop offset="60%" stopColor="#ffffff" stopOpacity="0" />
         </RadialGradient>
       </Defs>
 
@@ -91,6 +91,7 @@ export function FacehashSceneSvg({
 
         {showInitial && (
           <Text
+            alignmentBaseline="middle"
             fill={faceColor}
             fontFamily="monospace"
             fontSize={scene.initialLayout.fontSize}
