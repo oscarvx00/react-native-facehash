@@ -81,9 +81,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Pinned to npm 11: trusted publishing needs >= 11.5.1, and npm 12
+      # requires Node >= 22.22.2 (see .nvmrc).
       - name: Update npm (trusted publishing requires npm >= 11.5.1)
         if: steps.commits.outputs.release == 'true' || steps.npm.outputs.published == 'false'
-        run: npm install -g npm@latest
+        run: npm install -g npm@11
 
       # `prepare` (bob build) runs automatically as part of npm publish.
       - name: Publish to npm
