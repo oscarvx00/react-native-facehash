@@ -43,7 +43,16 @@
   "keywords": [
     "react-native",
     "ios",
-    "android"
+    "android",
+    "facehash",
+    "avatar",
+    "react-native-avatar",
+    "identicon",
+    "deterministic",
+    "generative",
+    "profile-picture",
+    "default-avatar",
+    "react-native-svg"
   ],
   "repository": {
     "type": "git",
