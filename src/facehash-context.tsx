@@ -8,6 +8,7 @@ export interface FacehashContextValue {
   intensity3d?: Intensity3D;
   shape?: Shape;
   showInitial?: boolean;
+  enableBlink?: boolean;
   faceColor?: string;
 }
 

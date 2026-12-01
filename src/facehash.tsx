@@ -75,8 +75,7 @@ export interface FacehashProps extends Omit<ViewProps, "children" | "style"> {
   onRenderMouth?: () => React.ReactNode;
 
   /**
-   * Enable random eye blinking animation.
-   * Not implemented yet: accepted for compatibility.
+   * Enable eye blinking animation, with deterministic timing per name.
    * @default false
    */
   enableBlink?: boolean;
@@ -99,6 +98,7 @@ const DEFAULTS = {
   intensity3d: "dramatic" as Intensity3D,
   shape: "circle" as Shape,
   showInitial: true,
+  enableBlink: false,
   faceColor: "#000",
 };
 
@@ -121,7 +121,7 @@ export const Facehash = forwardRef<
     faceColor: faceColorProp,
     gradientOverlayClass: _gradientOverlayClass,
     onRenderMouth,
-    enableBlink: _enableBlink,
+    enableBlink: enableBlinkProp,
     style,
     ...viewProps
   },
@@ -136,6 +136,8 @@ export const Facehash = forwardRef<
   const shape = shapeProp ?? ctx.shape ?? DEFAULTS.shape;
   const showInitial =
     showInitialProp ?? ctx.showInitial ?? DEFAULTS.showInitial;
+  const enableBlink =
+    enableBlinkProp ?? ctx.enableBlink ?? DEFAULTS.enableBlink;
   const colors = colorsProp ?? ctx.colors;
   const faceColor = faceColorProp ?? ctx.faceColor ?? DEFAULTS.faceColor;
   const reactId = useId();
@@ -174,6 +176,7 @@ export const Facehash = forwardRef<
     >
       <FacehashSceneSvg
         backgroundColor={backgroundColor ?? "transparent"}
+        enableBlink={enableBlink}
         height="100%"
         width="100%"
         idPrefix={svgIdPrefix}
