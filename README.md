@@ -25,16 +25,19 @@ Same string = same face. Always.
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `name` | `string` | Required | String to generate face from |
-| `size` | `number \| string` | `40` | Size in pixels |
+| `size` | `number \| string` | `40` | Size in pixels, or a percentage of the parent (`"100%"`) |
 | `variant` | `"gradient" \| "solid"` | `"gradient"` | Background style |
 | `intensity3d` | `"none" \| "subtle" \| "medium" \| "dramatic"` | `"dramatic"` | 3D rotation effect |
 | `shape` | `"circle" \| "square"` | `"circle"` | Shape of the face container |
 | `showInitial` | `boolean` | `true` | Show first letter below the face |
 | `colors` | `string[]` | — | Array of hex colors for the background |
+| `faceColor` | `string` | `"#000"` | Color of the eyes and the initial letter |
+| `enableBlink` | `boolean` | `false` | Eye blinking animation, with deterministic timing per name |
 | `onRenderMouth` | `() => React.ReactNode` | — | Custom renderer that replaces the initial letter |
-| `enableBlink` | `boolean` | `false` | ⚠️ Not yet implemented (see notes) |
-| `gradientOverlayClass` | `string` | — | ⚠️ Not used in React Native (web-only concept) |
 | `style` | `StyleProp<ViewStyle>` | — | Additional styles for the container |
+| `gradientOverlayClass` | `string` | — | **Deprecated.** Web-only (Tailwind); has no effect and will be removed in the next major version |
+
+`Facehash` also accepts any `View` prop (`testID`, `accessibilityLabel`, `onLayout`…) and a `ref` to the container `View`.
 
 ## FacehashProvider
 
@@ -71,6 +74,7 @@ All props are optional. Any prop set on a `<Facehash>` or `<Avatar>` instance ta
 | `intensity3d` | `"none" \| "subtle" \| "medium" \| "dramatic"` | Default 3D effect |
 | `shape` | `"circle" \| "square"` | Default container shape (`Facehash` and `Avatar`) |
 | `showInitial` | `boolean` | Default for showing the initial letter |
+| `enableBlink` | `boolean` | Default for the eye blinking animation |
 | `faceColor` | `string` | Default color for face elements |
 
 ## Examples
@@ -110,6 +114,16 @@ import { Facehash } from 'react-native-facehash';
 <Facehash name="diana" showInitial={false} />
 ```
 
+### Eye blinking animation
+
+Add a subtle blinking effect to make faces feel alive. The timing is derived from the name, so each face blinks at its own pace:
+
+```tsx
+<Facehash name="alive" enableBlink />
+```
+
+It runs on React Native's `Animated` API, with no extra dependencies.
+
 ### Custom mouth renderer
 
 Replace the initial letter with any custom component:
@@ -121,7 +135,54 @@ import { ActivityIndicator } from 'react-native';
   name="loading"
   onRenderMouth={() => <ActivityIndicator size="small" color="#fff" />}
 />
+
+// Combine with blinking for a "thinking" avatar
+<Facehash
+  name="thinking"
+  enableBlink
+  onRenderMouth={() => <ActivityIndicator size="small" color="#fff" />}
+/>
 ```
+
+## Avatar with image fallback
+
+For image avatars that fall back to a Facehash while the image loads or when it fails:
+
+```tsx
+import { Avatar, AvatarFallback, AvatarImage } from 'react-native-facehash';
+
+<Avatar size={40}>
+  <AvatarImage source="https://example.com/photo.jpg" accessibilityLabel="User" />
+  <AvatarFallback name="john@example.com" />
+</Avatar>
+```
+
+`AvatarImage` takes a URL string or any React Native image source (`{ uri, headers }`, `require('./photo.png')`…) and forwards every other `Image` prop. Its loading state comes from the image's own `onLoad` / `onError`, and you can follow it with `onLoadingStatusChange`.
+
+`AvatarFallback` renders a `Facehash` by default. For initials instead:
+
+```tsx
+<AvatarFallback name="John Doe" facehash={false} />
+```
+
+## Face components
+
+The eyes on their own, for custom compositions:
+
+```tsx
+import { CrossFace, CurvedFace, FACES, LineFace, RoundFace } from 'react-native-facehash';
+
+<RoundFace width={60} color="#333" />
+<CurvedFace width={60} enableBlink />
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `width` | `number` | `40` | Width in pixels; the height follows the face's aspect ratio |
+| `color` | `string` | `"#000"` | Color of the eyes |
+| `enableBlink` | `boolean` | `false` | Eye blinking animation |
+| `blinkTimings` | `FacehashBlinkTimings` | 4s cycle | Blink timing, e.g. `computeFacehash({ name }).blinkTimings` |
+| `style` | `StyleProp<ViewStyle>` | — | Additional styles for the SVG |
 
 ## Exports
 
@@ -132,26 +193,42 @@ import { Facehash } from 'react-native-facehash';
 // Provider (shared defaults)
 import { FacehashProvider, useFacehashContext } from 'react-native-facehash';
 
+// Avatar with image fallback
+import { Avatar, AvatarImage, AvatarFallback, useAvatarContext } from 'react-native-facehash';
+
+// Face components
+import { RoundFace, CrossFace, LineFace, CurvedFace, FACES } from 'react-native-facehash';
+
 // Types
-import type { FacehashProps, FacehashContextValue, Variant, Intensity3D, Shape } from 'react-native-facehash';
+import type {
+  FacehashProps,
+  FacehashContextValue,
+  AvatarProps,
+  AvatarImageProps,
+  AvatarFallbackProps,
+  ImageLoadingStatus,
+  FaceProps,
+  FacehashData,
+  FaceType,
+  Variant,
+  Intensity3D,
+  Shape,
+} from 'react-native-facehash';
 
 // Utilities
-import { stringHash } from 'react-native-facehash';
+import { stringHash, computeFacehash } from 'react-native-facehash';
 
 // Color palettes
 import { DEFAULT_COLORS, DEFAULT_COLORS_LIGHT, DEFAULT_COLORS_DARK } from 'react-native-facehash';
 ```
 
-## ⚠️ Notes — Missing features
+## Differences from the web version
 
-This is a React Native port of [facehash](https://github.com/cossistantcom/cossistant) and does **not** yet implement the full feature set of the original. The following features are currently **missing or not functional**:
+This is a React Native port of [facehash](https://github.com/cossistantcom/cossistant). These features of the original are not available:
 
-- **`enableBlink`** — The eye blinking animation prop is accepted but has no effect. CSS animations are not available in React Native; this would require a `react-native-reanimated` or `Animated` based implementation.
-- **`interactive` / hover animation** — The original animates the face pose on hover (web only). React Native has no hover state; this has not been implemented.
-- **`pose: "front"` override** — The component always uses `pose: "seed"` (deterministic pose). The `front` pose option from the original is not exposed.
-- **`colorClasses`** — Tailwind class-based coloring is a web-only concept and is not supported.
-- **`gradientOverlayClass`** — The custom gradient overlay class prop has no effect in React Native.
-
+- **`interactive` (hover animation)** — The original turns the face to the front on hover. There is no hover on touch devices, so it is not implemented.
+- **`colorClasses` and `gradientOverlayClass`** — Tailwind classes are a web-only concept. `gradientOverlayClass` is still accepted for compatibility but does nothing and is deprecated.
+- **`facehash/next`** — The Next.js image route is specific to the web.
 
 ## Contributing
 
@@ -161,7 +238,7 @@ This is a React Native port of [facehash](https://github.com/cossistantcom/cossi
 
 ## License
 
-MIT — Based on [facehash](hhttps://github.com/cossistantcom/cossistant) by **Cossistant**
+MIT — Based on [facehash](https://github.com/cossistantcom/cossistant) by **Cossistant**
 
 ---
 

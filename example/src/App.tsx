@@ -5,6 +5,7 @@ import {
   AvatarImage,
   Facehash,
   FacehashProvider,
+  FACES,
 } from "react-native-facehash";
 
 const BRAND_COLORS = ["#264653", "#2a9d8f", "#e9c46a", "#f4a261", "#e76f51"];
@@ -83,6 +84,26 @@ export default function App() {
             </Avatar>
           </Row>
         </FacehashProvider>
+      </Section>
+
+      {/* Eye blinking, timing derived from each name */}
+      <Section label="enableBlink">
+        <FacehashProvider enableBlink size={56}>
+          <Row>
+            {USERS.map((u) => (
+              <Facehash key={u} name={u} />
+            ))}
+          </Row>
+        </FacehashProvider>
+      </Section>
+
+      {/* Standalone eyes for custom compositions */}
+      <Section label="Face components">
+        <Row>
+          {FACES.map((Face, index) => (
+            <Face key={index} width={64} color="#333" enableBlink />
+          ))}
+        </Row>
       </Section>
     </ScrollView>
   );

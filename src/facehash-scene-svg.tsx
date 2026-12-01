@@ -9,9 +9,11 @@ import Svg, {
 } from "react-native-svg";
 import type { FacehashScene, Variant } from "./core";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { BlinkGroup } from "./blink";
 
 type FacehashSceneSvgProps = {
   backgroundColor: string;
+  enableBlink?: boolean;
   faceColor?: string;
   height?: number | string;
   idPrefix: string;
@@ -28,16 +30,18 @@ function sanitizeId(value: string): string {
 
 export function FacehashSceneSvg({
   backgroundColor,
+  enableBlink = false,
   faceColor = "#000",
   height = "100%",
   idPrefix,
   scene,
   showInitial,
-  style = {},
+  style,
   variant,
   width = "100%",
 }: FacehashSceneSvgProps) {
   const gradientId = `${sanitizeId(idPrefix)}-gradient`;
+  const { viewBox } = scene.faceGeometry;
 
   return (
     <Svg
@@ -55,7 +59,7 @@ export function FacehashSceneSvg({
           r="70%"
         >
           <Stop offset="0%" stopColor="#ffffff" stopOpacity="0.15" />
-          <Stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+          <Stop offset="60%" stopColor="#ffffff" stopOpacity="0" />
         </RadialGradient>
       </Defs>
 
@@ -73,24 +77,31 @@ export function FacehashSceneSvg({
       <G transform={scene.projection.svgTransform}>
         <G
           transform={`translate(${scene.faceBox.x} ${scene.faceBox.y}) scale(${
-            scene.faceBox.width / scene.faceGeometry.viewBox.width
-          } ${scene.faceBox.height / scene.faceGeometry.viewBox.height})`}
+            scene.faceBox.width / viewBox.width
+          } ${scene.faceBox.height / viewBox.height})`}
         >
-          <G>
-            {scene.faceGeometry.leftEyePaths.map((path) => (
-              <Path d={path} fill={faceColor} key={path} />
-            ))}
-          </G>
-
-          <G>
-            {scene.faceGeometry.rightEyePaths.map((path) => (
-              <Path d={path} fill={faceColor} key={path} />
-            ))}
-          </G>
+          <BlinkGroup
+            enabled={enableBlink}
+            originX={viewBox.width / 2}
+            originY={viewBox.height / 2}
+            timing={scene.data.blinkTimings.left}
+          >
+            <G>
+              {scene.faceGeometry.leftEyePaths.map((path) => (
+                <Path d={path} fill={faceColor} key={path} />
+              ))}
+            </G>
+            <G>
+              {scene.faceGeometry.rightEyePaths.map((path) => (
+                <Path d={path} fill={faceColor} key={path} />
+              ))}
+            </G>
+          </BlinkGroup>
         </G>
 
         {showInitial && (
           <Text
+            alignmentBaseline="middle"
             fill={faceColor}
             fontFamily="monospace"
             fontSize={scene.initialLayout.fontSize}
